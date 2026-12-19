@@ -950,7 +950,7 @@ def main():
     parser.add_argument("--from-excel", action="store_true", help="Generate HTML dashboard from existing Excel without fetching API.")
     parser.add_argument("--send-email", action="store_true", help="Send the HTML dashboard via SMTP.")
     parser.add_argument("--no-attach-excel", action="store_true", help="Do not attach the Excel workbook when sending email.")
-    parser.add_argument("--smtp-host", default=os.environ.get("SMTP_HOST") or "")
+    parser.add_argument("--smtp-host", default=os.environ.get("SMTP_HOST") or "smtp.gmail.com")
     parser.add_argument("--smtp-port", type=int, default=int(os.environ.get("SMTP_PORT") or "587"))
     parser.add_argument("--smtp-ssl", action="store_true", help="Use SMTP_SSL instead of STARTTLS.")
     parser.add_argument("--smtp-user", default=os.environ.get("SMTP_USER") or "")
