@@ -1,0 +1,46 @@
+name: Daily SLC Status Email
+
+on:
+  schedule:
+    # 8:00 AM IST = 02:30 UTC daily
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  send-daily-status:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Fetch ThingsBoard status, generate reports, and send email
+        env:
+          THINGSBOARD_URL: ${{ secrets.THINGSBOARD_URL }}
+          THINGSBOARD_USER: ${{ secrets.THINGSBOARD_USER }}
+          THINGSBOARD_PASSWORD: ${{ secrets.THINGSBOARD_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: python fetch_project_status.py --send-email
+
+      - name: Upload generated Excel and HTML dashboard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slc-status-reports
+          path: |
+            Schnell_IoT_all_Project_Status.xlsx
+            Schnell_IoT_Email_Dashboard.html
+          retention-days: 7
