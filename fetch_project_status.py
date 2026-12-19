@@ -5,6 +5,7 @@ import html
 import json
 import os
 import smtplib
+import socket
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -881,22 +882,31 @@ def write_email_dashboard(rows, html_path, generated_at_ist):
 
 
 def send_email_dashboard(html_content, args):
+    smtp_host = (args.smtp_host or "").strip().strip('"').strip("'")
+    for prefix in ("https://", "http://", "smtp://"):
+        if smtp_host.lower().startswith(prefix):
+            smtp_host = smtp_host[len(prefix):]
+    smtp_host = smtp_host.split("/")[0].split(":")[0].strip()
+    smtp_user = (args.smtp_user or "").strip()
+    email_from = (args.email_from or "").strip() or smtp_user
+    email_to = (args.email_to or "").strip()
+
     missing = [
         flag
         for flag, val in (
-            ("--smtp-host", args.smtp_host),
-            ("--email-from", args.email_from),
-            ("--email-to", args.email_to),
+            ("--smtp-host", smtp_host),
+            ("--email-from", email_from),
+            ("--email-to", email_to),
         )
         if not val
     ]
     if missing:
         raise SystemExit(f"Cannot send email; missing required options/env: {', '.join(missing)}")
 
-    recipients = [addr.strip() for addr in args.email_to.split(",") if addr.strip()]
+    recipients = [addr.strip() for addr in email_to.split(",") if addr.strip()]
     msg = EmailMessage()
     msg["Subject"] = args.email_subject
-    msg["From"] = args.email_from
+    msg["From"] = email_from
     msg["To"] = ", ".join(recipients)
     msg.set_content("Please view this report in an HTML-capable email client.")
     msg.add_alternative(html_content, subtype="html")
@@ -910,17 +920,23 @@ def send_email_dashboard(html_content, args):
                 filename=os.path.basename(args.output),
             )
 
-    if args.smtp_ssl or args.smtp_port == 465:
-        with smtplib.SMTP_SSL(args.smtp_host, args.smtp_port, timeout=30) as server:
-            if args.smtp_user and args.smtp_password:
-                server.login(args.smtp_user, args.smtp_password)
-            server.send_message(msg)
-    else:
-        with smtplib.SMTP(args.smtp_host, args.smtp_port, timeout=30) as server:
-            server.starttls()
-            if args.smtp_user and args.smtp_password:
-                server.login(args.smtp_user, args.smtp_password)
-            server.send_message(msg)
+    try:
+        if args.smtp_ssl or args.smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, args.smtp_port, timeout=30) as server:
+                if smtp_user and args.smtp_password:
+                    server.login(smtp_user, args.smtp_password)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(smtp_host, args.smtp_port, timeout=30) as server:
+                server.starttls()
+                if smtp_user and args.smtp_password:
+                    server.login(smtp_user, args.smtp_password)
+                server.send_message(msg)
+    except socket.gaierror as exc:
+        raise SystemExit(
+            f"DNS lookup failed for SMTP_HOST (port {args.smtp_port}): {exc}. "
+            "Check your SMTP_HOST secret in GitHub for typos/spaces (for Gmail / Google Workspace use smtp.gmail.com)."
+        )
     print(f"Email dashboard sent to: {', '.join(recipients)}")
 
 
