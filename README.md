@@ -16,6 +16,7 @@ Add the following **Repository Secrets** in GitHub (`Settings -> Secrets and var
 | `SMTP_PASSWORD` | Yes | Gmail App Password or SMTP password |
 | `EMAIL_FROM` | Optional | Sender address (defaults to `SMTP_USER`) |
 | `EMAIL_TO` | Yes | Comma-separated recipient emails |
+| `EMAIL_CC` | Optional | Comma-separated CC emails |
 | `THINGSBOARD_USER` | Optional | Overrides default ThingsBoard username |
 | `THINGSBOARD_PASSWORD` | Optional | Overrides default ThingsBoard password |
 

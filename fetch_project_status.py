@@ -890,6 +890,7 @@ def send_email_dashboard(html_content, args):
     smtp_user = (args.smtp_user or "").strip()
     email_from = (args.email_from or "").strip() or smtp_user
     email_to = (args.email_to or "").strip()
+    email_cc = (args.email_cc or "").strip()
 
     missing = [
         flag
@@ -904,10 +905,13 @@ def send_email_dashboard(html_content, args):
         raise SystemExit(f"Cannot send email; missing required options/env: {', '.join(missing)}")
 
     recipients = [addr.strip() for addr in email_to.split(",") if addr.strip()]
+    cc_recipients = [addr.strip() for addr in email_cc.split(",") if addr.strip()]
     msg = EmailMessage()
     msg["Subject"] = args.email_subject
     msg["From"] = email_from
     msg["To"] = ", ".join(recipients)
+    if cc_recipients:
+        msg["Cc"] = ", ".join(cc_recipients)
     msg.set_content("Please view this report in an HTML-capable email client.")
     msg.add_alternative(html_content, subtype="html")
 
@@ -937,7 +941,8 @@ def send_email_dashboard(html_content, args):
             f"DNS lookup failed for SMTP_HOST (port {args.smtp_port}): {exc}. "
             "Check your SMTP_HOST secret in GitHub for typos/spaces (for Gmail / Google Workspace use smtp.gmail.com)."
         )
-    print(f"Email dashboard sent to: {', '.join(recipients)}")
+    cc_info = f" (CC: {', '.join(cc_recipients)})" if cc_recipients else ""
+    print(f"Email dashboard sent to: {', '.join(recipients)}{cc_info}")
 
 
 def main():
@@ -957,6 +962,7 @@ def main():
     parser.add_argument("--smtp-password", default=os.environ.get("SMTP_PASSWORD") or "")
     parser.add_argument("--email-from", default=os.environ.get("EMAIL_FROM") or os.environ.get("SMTP_USER") or "")
     parser.add_argument("--email-to", default=os.environ.get("EMAIL_TO") or "", help="Comma-separated recipient email addresses.")
+    parser.add_argument("--email-cc", default=os.environ.get("EMAIL_CC") or "", help="Comma-separated CC email addresses.")
     parser.add_argument(
         "--email-subject",
         default=f"Schnell IoT - Smart Meter Panels, GW Panels & Consolidated B2B Status ({datetime.now(IST_TZ).strftime('%d-%b-%Y')})",
